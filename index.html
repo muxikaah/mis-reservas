@@ -130,8 +130,8 @@ function monthIndex(key){let parts=key.split('-').map(Number);return parts[0]*12
       '<sheetViews><sheetView showGridLines="0" workbookViewId="0">'+freeze+'</sheetView></sheetViews><sheetFormatPr defaultRowHeight="19"/><cols>'+cols+'</cols><sheetData>'+rowXml+'</sheetData>'+auto+mergeXml+
       '<pageMargins left="0.3" right="0.3" top="0.5" bottom="0.5" header="0.2" footer="0.2"/></worksheet>';
   };
-  const summaryMerges=['A1:L1','A2:L2','A4:C4','D4:F4','G4:I4','J4:L4','A5:C6','D5:F6','G5:I6','J5:L6','A7:L7','A8:L8','A9:C9','D9:F9','G9:I9','J9:L9','A10:C10','D10:F10','G10:I10','J10:L10','A11:L11','A12:L12'];
-  const summaryHeight={1:32,2:23,3:9,4:24,5:36,6:12,7:10,8:24,9:23,10:30,11:10,12:27,13:10,14:25};
+  const summaryMerges=['A1:L1','A2:L2','A4:C4','D4:F4','G4:I4','J4:L4','A5:C6','D5:F6','G5:I6','J5:L6','A7:L7','A8:C8','D8:F8','G8:I8','J8:L8','A9:C9','D9:F9','G9:I9','J9:L9','A10:L10','A12:L12'];
+  const summaryHeight={1:32,2:23,3:9,4:24,5:36,6:12,7:24,8:23,9:30,10:27,11:10,12:25};
   const detailHeight={1:32,2:24};
   const compareHeight={1:32,2:24,3:28};
   const styles='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
