@@ -54,33 +54,54 @@ function renderMonthlyExpenseChart(){let now=new Date();now.setDate(1);let month
   }
   rows.push([]);
   rows.push(['','','TOTAL DEL MES',total]);
-  // SpreadsheetML 2003: archivo nativo de Excel sin dependencias externas.
+
+  // XLSX real (Office Open XML en contenedor ZIP), sin bibliotecas externas.
   const xmlEscape=value=>String(value??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;');
-  const numberCell=value=>'<Cell ss:StyleID="Amount"><Data ss:Type="Number">'+(Number(value)||0)+'</Data></Cell>';
-  let body='';
-  rows.forEach((row,i)=>{
+  const column=n=>{let x=n+1,out='';while(x){out=String.fromCharCode(65+(x-1)%26)+out;x=Math.floor((x-1)/26)}return out};
+  const sheetRows=rows.map((row,i)=>{
     const isTitle=i===0,isHeader=i===1,isCategory=row.length===1&&i!==0,isSubtotal=String(row[2]||'').startsWith('Subtotal '),isTotal=row[2]==='TOTAL DEL MES';
-    const style=isTitle?'Title':isHeader?'Header':isCategory?'Category':isTotal?'GrandTotal':isSubtotal?'Subtotal':'Normal';
-    const cells=(isTitle||isCategory)?'<Cell ss:MergeAcross="3" ss:StyleID="'+style+'"><Data ss:Type="String">'+xmlEscape(row[0])+'</Data></Cell>':
-      [0,1,2,3].map(j=>j===3&&typeof row[j]==='number'?numberCell(row[j]):'<Cell ss:StyleID="'+style+'"><Data ss:Type="String">'+xmlEscape(row[j])+'</Data></Cell>').join('');
-    body+='<Row>'+cells+'</Row>';
-  });
-  const xml='<?xml version="1.0" encoding="UTF-8"?>'+
-    '<?mso-application progid="Excel.Sheet"?>'+
-    '<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">'+
-    '<Styles><Style ss:ID="Normal"><Alignment ss:Vertical="Center"/></Style>'+
-    '<Style ss:ID="Title"><Font ss:Bold="1" ss:Size="15" ss:Color="#19775B"/></Style>'+
-    '<Style ss:ID="Header"><Font ss:Bold="1"/><Interior ss:Color="#DDEDE4" ss:Pattern="Solid"/></Style>'+
-    '<Style ss:ID="Category"><Font ss:Bold="1" ss:Color="#FFFFFF"/><Interior ss:Color="#19775B" ss:Pattern="Solid"/></Style>'+
-    '<Style ss:ID="Subtotal"><Font ss:Bold="1"/><Interior ss:Color="#E8F3ED" ss:Pattern="Solid"/></Style>'+
-    '<Style ss:ID="GrandTotal"><Font ss:Bold="1"/><Interior ss:Color="#C5E3D2" ss:Pattern="Solid"/></Style>'+
-    '<Style ss:ID="Amount"><NumberFormat ss:Format="#,##0.00"/></Style></Styles>'+
-    '<Worksheet ss:Name="Gastos '+xmlEscape(month)+'"><Table>'+
-    '<Column ss:Width="95"/><Column ss:Width="330"/><Column ss:Width="170"/><Column ss:Width="125"/>'+
-    body+'</Table></Worksheet></Workbook>';
-  const blob=new Blob([xml],{type:'application/vnd.ms-excel;charset=utf-8'});
-  const url=URL.createObjectURL(blob);
-  const link=document.createElement('a');link.href=url;link.download='Gastos_por_categoria_'+month+'.xls';
+    const style=isTitle?1:isHeader?2:isCategory?3:isTotal?5:isSubtotal?4:0;
+    const cells=(isTitle||isCategory?[row[0]]:[row[0],row[1],row[2],row[3]]).map((value,j)=>{
+      const ref=column(j)+(i+1);
+      if(typeof value==='number')return '<c r="'+ref+'" s="6"><v>'+value+'</v></c>';
+      return '<c r="'+ref+'" s="'+style+'" t="inlineStr"><is><t>'+xmlEscape(value)+'</t></is></c>';
+    }).join('');
+    return '<row r="'+(i+1)+'">'+cells+'</row>';
+  }).join('');
+  const merges=rows.map((r,i)=>r.length===1?'<mergeCell ref="A'+(i+1)+':D'+(i+1)+'"/>':'').filter(Boolean);
+  const sheet='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
+    '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><dimension ref="A1:D'+rows.length+'"/>'+
+    '<sheetViews><sheetView workbookViewId="0"/></sheetViews><cols><col min="1" max="1" width="16" customWidth="1"/><col min="2" max="2" width="53" customWidth="1"/><col min="3" max="3" width="28" customWidth="1"/><col min="4" max="4" width="20" customWidth="1"/></cols>'+
+    '<sheetData>'+sheetRows+'</sheetData><mergeCells count="'+merges.length+'">'+merges.join('')+'</mergeCells></worksheet>';
+  const styles='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
+    '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'+
+    '<fonts count="3"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="15"/><color rgb="FF19775B"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts>'+
+    '<fills count="5"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFDDEDE4"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE8F3ED"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFC5E3D2"/><bgColor indexed="64"/></patternFill></fill></fills>'+
+    '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'+
+    '<cellXfs count="7"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="0" fontId="2" fillId="2" borderId="0" xfId="0" applyFill="1" applyFont="1"/><xf numFmtId="0" fontId="2" fillId="3" borderId="0" xfId="0" applyFill="1" applyFont="1"/><xf numFmtId="0" fontId="2" fillId="3" borderId="0" xfId="0" applyFill="1" applyFont="1"/><xf numFmtId="0" fontId="2" fillId="4" borderId="0" xfId="0" applyFill="1" applyFont="1"/><xf numFmtId="4" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs></styleSheet>';
+  const files=[
+    ['[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'],
+    ['_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+    ['xl/workbook.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Gastos '+xmlEscape(month)+'" sheetId="1" r:id="rId1"/></sheets></workbook>'],
+    ['xl/_rels/workbook.xml.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
+    ['xl/styles.xml',styles],['xl/worksheets/sheet1.xml',sheet]
+  ];
+  // ZIP sin compresión (método STORE) válido para Excel, con CRC32 por archivo.
+  const encoder=new TextEncoder(),parts=[],central=[];let offset=0;
+  const u16=n=>[n&255,(n>>>8)&255],u32=n=>[n&255,(n>>>8)&255,(n>>>16)&255,(n>>>24)&255];
+  const crc32=bytes=>{let crc=0xffffffff;for(const b of bytes){crc^=b;for(let j=0;j<8;j++)crc=(crc>>>1)^((crc&1)?0xedb88320:0)}return (crc^0xffffffff)>>>0};
+  for(const [name,content] of files){
+    const nb=encoder.encode(name),data=encoder.encode(content),crc=crc32(data);
+    const local=new Uint8Array([...u32(0x04034b50),...u16(20),...u16(0),...u16(0),...u16(0),...u16(0),...u32(crc),...u32(data.length),...u32(data.length),...u16(nb.length),...u16(0),...nb]);
+    parts.push(local,data);
+    central.push(new Uint8Array([...u32(0x02014b50),...u16(20),...u16(20),...u16(0),...u16(0),...u16(0),...u16(0),...u32(crc),...u32(data.length),...u32(data.length),...u16(nb.length),...u16(0),...u16(0),...u16(0),...u16(0),...u32(0),...u32(offset),...nb]));
+    offset+=local.length+data.length;
+  }
+  const centralSize=central.reduce((n,p)=>n+p.length,0);
+  const ending=new Uint8Array([...u32(0x06054b50),...u16(0),...u16(0),...u16(files.length),...u16(files.length),...u32(centralSize),...u32(offset),...u16(0)]);
+  const blob=new Blob([...parts,...central,ending],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+  const url=URL.createObjectURL(blob),link=document.createElement('a');
+  link.href=url;link.download='Gastos_por_categoria_'+month+'.xlsx';
   document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 function renderReport(){let m=document.getElementById('reportMonth').value,ts=state.transactions.filter(t=>t.type==='expense'&&t.date?.slice(0,7)===m);let sums={};ts.forEach(t=>sums[t.category]=(sums[t.category]||0)+t.amount);let rows=Object.entries(sums).sort((a,b)=>b[1]-a[1]),max=rows[0]?.[1]||0,total=ts.reduce((sum,t)=>sum+t.amount,0);document.getElementById('report').innerHTML=`<div class="report-total"><span>Total del mes</span><strong>${money(total)}</strong></div>`+(rows.length?rows.map(([c,n])=>`<div class="report-row"><div class="report-label"><span>${categoryIcon(c)} ${esc(c)}</span><div class="report-value"><strong>${money(n)}</strong><button class="report-open" type="button" aria-label="Ver movimientos de ${esc(c)}" title="Ver movimientos de esta categoría" onclick="showCategoryTransactions(decodeURIComponent('${encodeURIComponent(c)}'),'${m}')">＋</button></div></div><div class="bar-track"><div class="bar-fill" style="width:${Math.max(4,n/max*100)}%"></div></div></div>`).join(''):`<div class="empty">Todavía no hay gastos este mes.</div>`)}
