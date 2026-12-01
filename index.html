@@ -15,7 +15,50 @@
 .quick-description:hover{background:#303436;border-color:#303436;color:#fff}
 .quick-description:nth-child(3n):hover{background:#61283b;border-color:#61283b}
 #txForm input[name="description"]{font-size:17px}
-</style></style><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="https://unpkg.com/lucide@1.84.0/dist/umd/lucide.js"></script></head>
+</style></style><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="https://unpkg.com/lucide@1.84.0/dist/umd/lucide.js"></script><style>
+/* Paneles de movimientos: más espacio y filas compactas */
+.modal.wide-modal{width:min(1120px,100%);max-height:94vh}
+.wide-modal #modalBody{min-width:0}
+.movement-list-toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 12px;margin-bottom:8px;border-radius:11px;background:#f7f8f5}
+.movement-list-total{display:block;margin-top:3px;font:700 17px Manrope}
+.pocket-balance-panel{padding:13px 15px!important;margin-bottom:12px!important;background:#f7f8f5;box-shadow:none!important}
+.pocket-balance-head{display:flex;justify-content:space-between;align-items:center;gap:16px}
+.pocket-balance-amount{font-size:22px!important;margin-top:4px}
+.pocket-balance-actions{display:flex;align-items:center;gap:6px}
+.wide-modal .tx-list{max-height:68vh;overflow:auto;padding:0 2px}
+.wide-modal .tx{gap:9px;padding:8px 0;flex-wrap:nowrap;min-width:0}
+.wide-modal .tx-icon{width:30px;height:30px;border-radius:9px;flex:0 0 30px}
+.wide-modal .tx-info{min-width:0}
+.wide-modal .tx-title,.wide-modal .tx-meta{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wide-modal .tx-meta{margin-top:2px}
+.tx-actions{flex:0 0 auto;gap:5px;margin-left:2px}
+.icon-action{width:32px;height:32px;display:inline-grid;place-items:center;flex:none;padding:0;border:1px solid var(--line);border-radius:50%;background:#fff;color:var(--green);transition:background .15s,border-color .15s,transform .15s}
+.icon-action:hover{background:var(--pale);border-color:#b9dfd0;transform:translateY(-1px)}
+.icon-action.danger{color:var(--red)}
+.icon-action.danger:hover{background:#fff0ef;border-color:#edc7c4}
+.icon-action .icon-svg{width:16px;height:16px}
+.type-month-control{display:flex;align-items:center;gap:9px;min-width:min(330px,100%)}
+.type-month-control select{flex:1;min-width:0;border:1px solid var(--line);border-radius:9px;padding:8px 10px;background:#fff;color:var(--ink);font-size:13px}
+.type-tx{flex-wrap:nowrap;gap:8px}
+.type-tx .tx-info{min-width:0}
+.type-tx .tx-title,.type-tx .tx-meta{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.type-tx .type-inline-select{flex:0 0 155px}
+.type-tx .tx-actions{margin:0}
+@media(max-width:650px){
+ .modal-back{padding:10px}
+ .modal.wide-modal{width:100%;max-height:95vh;padding:16px}
+ .wide-modal .tx{gap:6px}
+ .wide-modal .tx-icon{width:27px;height:27px;flex-basis:27px}
+ .wide-modal .tx-actions{gap:3px}
+ .wide-modal .icon-action{width:29px;height:29px}
+ .pocket-balance-head{align-items:flex-start}
+ .pocket-balance-actions{gap:4px}
+ .type-month-control{width:100%;min-width:0}
+ .type-tx{gap:5px}
+ .type-tx .type-inline-select{flex-basis:112px;padding:5px}
+ .type-tx .tx-meta{font-size:10px}
+}
+</style></head>
 <body><section class="access-gate" id="accessGate"><div class="gate-card"><div class="brand"><div class="logo">↗</div>Mis reservas</div><h1>Tu dinero, más claro.</h1><p class="sub" id="gateMessage">Comprobando tu acceso…</p><button class="primary" id="gateAuthButton" onclick="toggleAuth()">Entrar con Google</button><button class="link" id="gateCodeButton" onclick="openDeviceCode('redeem')" style="display:block;margin:14px auto 0">Usar código temporal</button></div></section><main class="app" id="app" hidden>
 <header class="top"><div class="brand"><div class="logo">↗</div>Mis reservas</div><div class="cloud" id="cloud"><span id="syncStatus">● Solo este dispositivo</span> <button class="link" id="shareButton" style="display:none" onclick="createInvite()">Compartir acceso</button> <button class="link" id="deviceCodeButton" style="display:none" onclick="openDeviceCode('create')">Autorizar otra PC</button> <button class="link" id="authButton" onclick="toggleAuth()">Entrar con Google</button></div></header>
 <section class="hero"><div><div class="eyebrow" id="monthLabel"></div><h1>Tu dinero, más claro.</h1><p class="sub">Un lugar para cada objetivo y cada movimiento.</p></div><button class="primary" onclick="openModal('tx')">＋ Nuevo movimiento</button></section>
@@ -314,4 +357,4 @@ document.head.insertAdjacentHTML('beforeend',"<style>
 .type-metric.previous b,.type-metric.difference b{font-weight:400!important}
 .type-metric.current b,.type-metric.percent b{font-weight:700!important}
 </style>");
-document.head.insertAdjacentHTML('beforeend',"<style>\n/* Paneles de movimientos: más espacio y filas compactas */\n.modal.wide-modal{width:min(1120px,100%);max-height:94vh}\n.wide-modal #modalBody{min-width:0}\n.movement-list-toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 12px;margin-bottom:8px;border-radius:11px;background:#f7f8f5}\n.movement-list-total{display:block;margin-top:3px;font:700 17px Manrope}\n.pocket-balance-panel{padding:13px 15px!important;margin-bottom:12px!important;background:#f7f8f5;box-shadow:none!important}\n.pocket-balance-head{display:flex;justify-content:space-between;align-items:center;gap:16px}\n.pocket-balance-amount{font-size:22px!important;margin-top:4px}\n.pocket-balance-actions{display:flex;align-items:center;gap:6px}\n.wide-modal .tx-list{max-height:68vh;overflow:auto;padding:0 2px}\n.wide-modal .tx{gap:9px;padding:8px 0;flex-wrap:nowrap;min-width:0}\n.wide-modal .tx-icon{width:30px;height:30px;border-radius:9px;flex:0 0 30px}\n.wide-modal .tx-info{min-width:0}\n.wide-modal .tx-title,.wide-modal .tx-meta{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\n.wide-modal .tx-meta{margin-top:2px}\n.tx-actions{flex:0 0 auto;gap:5px;margin-left:2px}\n.icon-action{width:32px;height:32px;display:inline-grid;place-items:center;flex:none;padding:0;border:1px solid var(--line);border-radius:50%;background:#fff;color:var(--green);transition:background .15s,border-color .15s,transform .15s}\n.icon-action:hover{background:var(--pale);border-color:#b9dfd0;transform:translateY(-1px)}\n.icon-action.danger{color:var(--red)}\n.icon-action.danger:hover{background:#fff0ef;border-color:#edc7c4}\n.icon-action .icon-svg{width:16px;height:16px}\n.type-month-control{display:flex;align-items:center;gap:9px;min-width:min(330px,100%)}\n.type-month-control select{flex:1;min-width:0;border:1px solid var(--line);border-radius:9px;padding:8px 10px;background:#fff;color:var(--ink);font-size:13px}\n.type-tx{flex-wrap:nowrap;gap:8px}\n.type-tx .tx-info{min-width:0}\n.type-tx .tx-title,.type-tx .tx-meta{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\n.type-tx .type-inline-select{flex:0 0 155px}\n.type-tx .tx-actions{margin:0}\n@media(max-width:650px){\n .modal-back{padding:10px}\n .modal.wide-modal{width:100%;max-height:95vh;padding:16px}\n .wide-modal .tx{gap:6px}\n .wide-modal .tx-icon{width:27px;height:27px;flex-basis:27px}\n .wide-modal .tx-actions{gap:3px}\n .wide-modal .icon-action{width:29px;height:29px}\n .pocket-balance-head{align-items:flex-start}\n .pocket-balance-actions{gap:4px}\n .type-month-control{width:100%;min-width:0}\n .type-tx{gap:5px}\n .type-tx .type-inline-select{flex-basis:112px;padding:5px}\n .type-tx .tx-meta{font-size:10px}\n}\n</style>");</script></body></html>
+</script></body></html>
