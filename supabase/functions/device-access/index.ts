@@ -1,6 +1,5 @@
 const APP_ORIGIN = "https://muxikaah.github.io";
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || "";
-const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") || "";
 const SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
 const corsHeaders = {
   "Access-Control-Allow-Origin": APP_ORIGIN,
@@ -35,24 +34,24 @@ function jwtPayload(token: string): Record<string, unknown> | null {
     return JSON.parse(atob(normalized.padEnd(Math.ceil(normalized.length / 4) * 4, "=")));
   } catch { return null; }
 }
-async function authenticatedUser(authorization: string) {
+function authenticatedClaims(authorization: string): Record<string, unknown> | null {
   if (!authorization.startsWith("Bearer ")) return null;
-  const response = await fetch(`${SUPABASE_URL}/auth/v1/user`, { headers: { apikey: SUPABASE_ANON_KEY, authorization } });
-  if (!response.ok) return null;
-  return await response.json();
+  // verify_jwt is enabled for this function, so the platform verifies the
+  // signature and expiration before this handler runs.
+  return jwtPayload(authorization.slice("Bearer ".length));
 }
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return json({ error: "Método no permitido." }, 405);
   if (req.headers.get("origin") !== APP_ORIGIN) return json({ error: "Origen no permitido." }, 403);
-  if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !SERVICE_ROLE_KEY) return json({ error: "El acceso temporal todavía no está configurado." }, 503);
+  if (!SUPABASE_URL || !SERVICE_ROLE_KEY) return json({ error: "El acceso temporal todavía no está configurado." }, 503);
   let body: Record<string, unknown>;
   try { body = await req.json(); } catch { return json({ error: "Solicitud inválida." }, 400); }
 
   if (body.action === "create") {
     const authorization = req.headers.get("authorization") || "";
-    const user = await authenticatedUser(authorization);
-    if (!user?.id || !user?.email) return json({ error: "La sesión venció. Iniciá sesión de nuevo." }, 401);
+    const user = authenticatedClaims(authorization);
+    if (!user?.sub || !user?.email) return json({ error: "La sesión venció. Iniciá sesión de nuevo." }, 401);
     const allowedDays = [1, 7, 30, 90];
     const days = Number(body.duration_days || 7);
     if (!allowedDays.includes(days)) return json({ error: "Elegí una duración válida." }, 400);
@@ -63,7 +62,7 @@ Deno.serve(async (req: Request) => {
     const expiresAt = new Date(now + 5 * 60 * 1000).toISOString();
     const sessionExpiresAt = new Date(now + days * 24 * 60 * 60 * 1000).toISOString();
     const saved = await rpc("expense_app_create_device_code", {
-      p_user_id: user.id,
+      p_user_id: user.sub,
       p_code_hash: await keyedHash(`device-code:${code}`),
       p_expires_at: expiresAt,
       p_session_expires_at: sessionExpiresAt,
@@ -112,25 +111,23 @@ Deno.serve(async (req: Request) => {
 
   if (body.action === "register-session") {
     const authorization = req.headers.get("authorization") || "";
-    const user = await authenticatedUser(authorization);
-    if (!user?.id || !user?.email) return json({ error: "La sesión no pudo validarse." }, 401);
-    const token = authorization.slice("Bearer ".length);
-    const claims = jwtPayload(token);
+    const claims = authenticatedClaims(authorization);
+    if (!claims?.sub) return json({ error: "La sesión no pudo validarse." }, 401);
     const sessionId = String(claims?.session_id || "");
-    const subject = String(claims?.sub || "");
     const deviceClaim = String(body.device_claim || "");
-    if (subject !== user.id || !/^[0-9a-f-]{36}$/i.test(sessionId) || !deviceClaim) {
+    if (!/^[0-9a-f-]{36}$/i.test(sessionId) || !deviceClaim) {
       return json({ error: "No se pudo validar la autorización temporal." }, 403);
     }
     const deviceSessionId = await rpc("expense_app_claim_device_session", {
-      p_user_id: user.id,
+      p_user_id: claims.sub,
       p_session_id: sessionId,
       p_claim_hash: await keyedHash(`device-session-claim:${deviceClaim}`),
       p_device_name: String(body.device_name || "PC autorizada").slice(0, 80),
     });
     if (typeof deviceSessionId !== "string") return json({ error: "La autorización venció o ya fue usada. Generá un código nuevo." }, 403);
-    return json({ id: deviceSessionId, user_id: user.id, session_id: sessionId, expires_at: body.session_expires_at });
+    return json({ id: deviceSessionId, user_id: claims.sub, session_id: sessionId, expires_at: body.session_expires_at });
   }
 
   return json({ error: "Solicitud inválida." }, 400);
 });
+
