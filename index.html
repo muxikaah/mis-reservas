@@ -439,7 +439,7 @@ async function createDeviceCode(event){
   const {data,error}=await cloudClient.auth.getSession();if(error||!data.session)throw new Error('Volvé a iniciar sesión en este dispositivo.');
   const result=await deviceAccessRequest({action:'create',duration_days:days},data.session.access_token);
   body.innerHTML='<p class="sub">En la otra PC elegí “Usar código temporal” y escribí este número. Vence en 5 minutos; la sesión durará '+days+' '+(days===1?'día':'días')+'. Al ingresar, poné un nombre para identificarla.</p><div class="device-code-display">'+esc(result.code)+'</div><div class="modal-actions"><button class="secondary" onclick="openDeviceManager()">Ver PCs</button><button class="secondary" onclick="closeModal()">Cerrar</button></div>';
- }catch(error){console.error(error);body.innerHTML='<p class="sub">'+esc(error.message||'No se pudo generar el código.')+'</p><div class="modal-actions"><button class="secondary" onclick="openDeviceManager()">Volver</button><button class="primary" onclick="createDeviceCode(event)">Reintentar</button></div>'}
+ }catch(error){console.error(error);body.innerHTML='<p class="sub">'+esc(error.message||'No se pudo generar el código.')+'</p><div class="modal-actions"><button class="secondary" onclick="openDeviceManager()">Volver</button><button class="primary" onclick="openDeviceManager()">Volver a intentar</button></div>'}
  renderIcons(body);
 }
 async function revokeDeviceSession(id,sessionId){
