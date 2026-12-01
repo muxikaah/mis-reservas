@@ -16,7 +16,7 @@ const normalizer = html.slice(normalizerStart, html.indexOf(';', normalizerStart
 function makeApi(state) {
   const sandbox = { state };
   const exposed = '\nglobalThis.api={EXPENSE_TYPES,CORE_EXPENSE_TYPES,normalizeExpenseType,ensureExpenseClassifications,classifyRuleMatch,matchingExpenseRule,autoClassifyExpense,expenseTypeTotals};';
-  vm.runInNewContext(typeConstants + normalizer + sourceOf('ensureExpenseClassifications') + sourceOf('classifyRuleMatch') + sourceOf('matchingExpenseRule') + sourceOf('autoClassifyExpense') + sourceOf('expenseTypeTotals') + exposed, sandbox);
+  vm.runInNewContext(typeConstants + 'const CORE_EXPENSE_TYPES=EXPENSE_TYPES.slice(0,4).map(x=>x.id);' + normalizer + sourceOf('ensureExpenseClassifications') + sourceOf('classifyRuleMatch') + sourceOf('matchingExpenseRule') + sourceOf('autoClassifyExpense') + sourceOf('expenseTypeTotals') + exposed, sandbox);
   return sandbox.api;
 }
 
