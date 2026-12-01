@@ -87,9 +87,27 @@
 .audit-note{margin-top:0}
 @media(max-width:520px){.audit-change{grid-template-columns:1fr;gap:3px}}
 </style>
-</head>
+<style>
+.top{gap:12px}
+.cloud{display:flex;align-items:center;justify-content:flex-end;flex-wrap:nowrap;gap:8px;white-space:nowrap}
+#syncStatus{display:inline-flex;align-items:center;white-space:nowrap;font-size:12px}
+#authButton{width:40px;height:40px;flex:0 0 40px;display:inline-grid;place-items:center;padding:0;border:1px solid #efcfcc;border-radius:12px;background:#fff7f6;color:var(--red)}
+#authButton .icon-svg{width:22px;height:22px}
+#authButton:hover{background:#fff0ef;border-color:#e5b7b3;color:#a53b37}
+#expenseTypeSettingsButton{flex:0 0 46px;margin:0}
+@media(max-width:520px){
+ .top{gap:7px}
+ .brand{gap:7px;min-width:0;font-size:16px}
+ .brand .logo{flex:0 0 36px;width:36px;height:36px}
+ .cloud{gap:5px;padding:6px 8px;max-width:72vw}
+ #syncStatus{font-size:10px}
+ #authButton{width:38px;height:38px;flex-basis:38px}
+ #expenseTypeSettingsButton{width:40px;height:40px;flex-basis:40px;border-radius:13px}
+ #expenseTypeSettingsButton .icon-svg{width:22px;height:22px}
+}
+</style></head>
 <body><section class="access-gate" id="accessGate"><div class="gate-card"><div class="brand"><div class="logo">↗</div>Mis reservas</div><h1>Tu dinero, más claro.</h1><p class="sub" id="gateMessage">Comprobando tu acceso…</p><button class="primary" id="gateAuthButton" onclick="toggleAuth()">Entrar con Google</button><button class="link" id="gateCodeButton" onclick="openDeviceCode('redeem')" style="display:block;margin:14px auto 0">Usar código temporal</button></div></section><main class="app" id="app" hidden>
-<header class="top"><div class="brand"><div class="logo">↗</div>Mis reservas</div><div class="cloud" id="cloud"><span id="syncStatus">● Solo este dispositivo</span> <button class="link" id="auditButton" style="display:none" onclick="showAuditLog()">Historial</button> <button class="link" id="shareButton" style="display:none" onclick="createInvite()">Compartir acceso</button> <button class="link" id="deviceCodeButton" style="display:none" onclick="openDeviceCode('create')">Autorizar otra PC</button> <button class="link" id="authButton" onclick="toggleAuth()">Entrar con Google</button></div></header>
+<header class="top"><div class="brand"><div class="logo">↗</div>Mis reservas</div><div class="cloud" id="cloud"><span id="syncStatus">● Solo este dispositivo</span> <button class="link" id="auditButton" style="display:none" onclick="showAuditLog()">Historial</button> <button class="link" id="shareButton" style="display:none" onclick="createInvite()">Compartir acceso</button> <button class="link" id="deviceCodeButton" style="display:none" onclick="openDeviceCode('create')">Autorizar otra PC</button> <button class="link" id="authButton" onclick="toggleAuth()" title="Entrar con Google" aria-label="Entrar con Google">Entrar con Google</button></div></header>
 <section class="hero"><div><div class="eyebrow" id="monthLabel"></div><h1>Tu dinero, más claro.</h1><p class="sub">Un lugar para cada objetivo y cada movimiento.</p></div><button class="primary" onclick="openModal('tx')">＋ Nuevo movimiento</button></section>
 <section class="summary"><div class="card sum-main"><div class="label">Dinero reservado</div><div class="amount" id="totalBalance">$ 0</div><div class="small-stat" id="pocketCount"></div></div><div class="card"><div class="label">Ingresos del mes</div><div class="amount positive" id="monthIncome">$ 0</div><div class="small-stat">En todas tus reservas</div></div><div class="card"><div class="label">Gastos del mes</div><div class="amount negative" id="monthExpense">$ 0</div><div class="small-stat">En todas tus reservas</div></div><div class="card"><div class="label">Promedio mensual</div><div class="budget-value" id="averageExpense">$ 0</div><div class="budget-sub" id="averagePeriodNote"></div><div class="budget-controls"><select class="budget-select" id="averagePeriod" aria-label="Período del promedio" onchange="changeAveragePeriod(this.value)"><option value="3">Últimos 3 meses</option><option value="6">Últimos 6 meses</option><option value="12">Últimos 12 meses</option></select></div></div><div class="card"><div class="budget-controls" style="margin-top:0"><div class="label">Gastos objetivo</div><button class="budget-edit" type="button" onclick="openTargetEditor()">Editar</button></div><div class="budget-value" id="targetMonthSpent">$ 0</div><div class="budget-sub" id="targetAmountNote"></div><div class="budget-progress" id="targetProgress" role="progressbar" aria-label="Avance del gasto respecto al objetivo"><span id="targetProgressFill"></span><span id="targetOverflowFill"></span></div><div class="budget-foot"><span id="targetStatus"></span><span id="targetPercent"></span></div></div></section>
 <div class="section-head"><h2>Tus reservas</h2><button class="text-btn" onclick="openModal('pocket')">＋ Crear reserva</button></div><section class="pockets" id="pockets"></section>
@@ -262,7 +280,7 @@ function updateTx(e,id){e.preventDefault();let old=state.transactions.find(t=>t.
 function deleteTx(id,returnPocketId=null){let t=state.transactions.find(x=>x.id===id);if(!t)return;let label=t.description||t.category||'este movimiento';if(!confirm(`¿Eliminar “${label}”? Se actualizará el saldo de la reserva.`))return;applyTransactionEffect(t,-1);state.transactions=state.transactions.filter(x=>x.id!==id);let returnTo=returnPocketId??editingContext;closeModal();save();if(returnTo)showPocket(returnTo)}
 function setSyncStatus(message){document.getElementById('syncStatus').textContent=message}
 async function toggleAuth(){if(!cloudClient){showGate('No se pudo conectar con el servicio de acceso. Recargá la página e intentá de nuevo.');return}let buttons=[document.getElementById('authButton'),document.getElementById('gateAuthButton')].filter(Boolean);buttons.forEach(button=>button.disabled=true);try{if(cloudUser){await cloudClient.auth.signOut()}else{setSyncStatus('Abriendo Google…');let {error}=await cloudClient.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.href.split(/[?#]/)[0]}});if(error)throw error}}catch(error){console.error(error);showGate('No se pudo iniciar sesión. Revisá la configuración de Google e intentá de nuevo.');alert('No se pudo iniciar sesión con Google. Revisá la configuración del proveedor en Supabase.')}finally{buttons.forEach(button=>button.disabled=false)}}
-function acceptSharedWorkspace(data){if(JSON.stringify(state)!==JSON.stringify(data.app_state))localStorage.setItem(KEY+'-respaldo',JSON.stringify(state));let cloudState=JSON.stringify(data.app_state);applyingCloud=true;state=normalizeState(data.app_state);let needsMigration=JSON.stringify(state)!==cloudState;knownTransactionIds=new Set((state.transactions||[]).map(t=>t.id).filter(Boolean));localStorage.setItem(KEY,JSON.stringify(state));showWorkspace();render();applyingCloud=false;sharedRole=data.is_owner?'owner':'member';document.getElementById('auditButton').style.display='inline-block';hasSharedMember=!!data.has_member;sharedUpdatedAt=data.updated_at;let button=document.getElementById('authButton'),share=document.getElementById('shareButton');button.textContent='Salir de Google';share.style.display=sharedRole==='owner'?'inline-block':'none';share.textContent=hasSharedMember?'Acceso compartido':'Compartir acceso';share.disabled=hasSharedMember;setSyncStatus('● Sincronizado con Google');subscribeSharedState();if(needsMigration&&sharedRole==='owner')setTimeout(syncToCloud,800)}
+function acceptSharedWorkspace(data){if(JSON.stringify(state)!==JSON.stringify(data.app_state))localStorage.setItem(KEY+'-respaldo',JSON.stringify(state));let cloudState=JSON.stringify(data.app_state);applyingCloud=true;state=normalizeState(data.app_state);let needsMigration=JSON.stringify(state)!==cloudState;knownTransactionIds=new Set((state.transactions||[]).map(t=>t.id).filter(Boolean));localStorage.setItem(KEY,JSON.stringify(state));showWorkspace();render();applyingCloud=false;sharedRole=data.is_owner?'owner':'member';document.getElementById('auditButton').style.display='inline-block';hasSharedMember=!!data.has_member;sharedUpdatedAt=data.updated_at;let button=document.getElementById('authButton'),share=document.getElementById('shareButton');button.innerHTML=uiIcon('log-out',22);button.title='Salir de Google';button.setAttribute('aria-label','Salir de Google');share.style.display=sharedRole==='owner'?'inline-block':'none';share.textContent=hasSharedMember?'Acceso compartido':'Compartir acceso';share.disabled=hasSharedMember;setSyncStatus('● Sincronizado con Google');subscribeSharedState();if(needsMigration&&sharedRole==='owner')setTimeout(syncToCloud,800)}
 function decodeAccessClaims(token){try{return JSON.parse(atob(token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')))}catch{return {}}}
 function clearDeviceSessionMonitor(){if(deviceSessionTimer){clearInterval(deviceSessionTimer);deviceSessionTimer=null}}
 async function validateTemporarySession(session){
@@ -294,7 +312,7 @@ async function loadCloudSession(session){
  if(!await validateTemporarySession(session))return;
  if(cloudBusy&&cloudUser?.id===session.user.id)return;
  cloudUser=session.user;document.getElementById('deviceCodeButton').style.display='inline-flex';cloudBusy=true;workspaceReady=false;
- button.textContent='Salir de Google';gateButton.textContent='Salir de Google';showGate('Conectando con tu espacio seguro…');setSyncStatus('Conectando con la nube…');
+ button.innerHTML=uiIcon('log-out',22);button.title='Salir de Google';button.setAttribute('aria-label','Salir de Google');gateButton.textContent='Salir de Google';showGate('Conectando con tu espacio seguro…');setSyncStatus('Conectando con la nube…');
  try{
   let {data,error}=await cloudClient.rpc('expense_app_open',{p_initial_state:state,p_setup_code_hash:null});if(error)throw error;
   if(data?.status==='session_expired'){await cloudClient.auth.signOut();showGate('La autorización temporal venció o fue revocada. Volvé a autorizar esta PC o entrá con Google.');return}
@@ -590,14 +608,16 @@ async function createDeviceCode(){
  }catch(error){console.error(error);body.innerHTML='<p class="sub">'+esc(error.message||'No se pudo generar el código.')+'</p><div class="modal-actions"><button type="button" class="secondary" onclick="closeModal()">Cerrar</button><button type="button" class="primary" onclick="createDeviceCode()">Reintentar</button></div>'}
 }
 async function redeemDeviceCode(event){
- event.preventDefault();const form=event.currentTarget,button=form.querySelector('button.primary'),errorBox=document.getElementById('deviceCodeError'),code=new FormData(form).get('deviceCode').replace(/[^0-9]/g,'');
+ event.preventDefault();const form=event.currentTarget,button=form.querySelector('button.primary'),errorBox=document.getElementById('deviceCodeError'),formData=new FormData(form),code=formData.get('deviceCode').replace(/[^0-9]/g,''),deviceName=String(formData.get('deviceName')||'PC autorizada').trim();
  button.disabled=true;errorBox.textContent='Verificando código…';
  try{
-  const result=await deviceAccessRequest({action:'redeem',code});
+  const result=await deviceAccessRequest({action:'redeem',code});deviceSessionPending=true;
   const {data,error}=await cloudClient.auth.verifyOtp({email:result.email,token:result.email_otp,type:'magiclink'});
   if(error||!data.session)throw error||new Error('No se pudo abrir la sesión.');
-  closeModal();await loadCloudSession(data.session);
- }catch(error){console.error(error);errorBox.textContent=error.message||'El código venció o no es válido. Pedí uno nuevo desde el teléfono.';button.disabled=false}
+  const registration=await deviceAccessRequest({action:'register-session',device_claim:result.email_otp,session_expires_at:result.session_expires_at,device_name:deviceName},data.session.access_token);
+  localStorage.setItem(DEVICE_SESSION_KEY,JSON.stringify({id:registration.id,user_id:registration.user_id,session_id:registration.session_id,expires_at:registration.expires_at,device_name:deviceName}));
+  deviceSessionPending=false;closeModal();await loadCloudSession(data.session);
+ }catch(error){deviceSessionPending=false;await cloudClient.auth.signOut();console.error(error);const box=document.getElementById('deviceCodeError');if(box)box.textContent=error.message||'El código venció o no es válido. Pedí uno nuevo desde el teléfono.';const current=document.querySelector('#modalBody button.primary');if(current)current.disabled=false}
 }
 
 
