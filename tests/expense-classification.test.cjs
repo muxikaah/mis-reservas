@@ -11,10 +11,12 @@ function sourceOf(name) {
   return html.slice(start, next < 0 ? undefined : next);
 }
 const typeConstants = html.slice(html.indexOf('const EXPENSE_TYPES='), html.indexOf('const CORE_EXPENSE_TYPES='));
+const normalizerStart = html.indexOf('const normalizeExpenseType=');
+const normalizer = html.slice(normalizerStart, html.indexOf(';', normalizerStart) + 1);
 function makeApi(state) {
   const sandbox = { state };
   const exposed = '\nglobalThis.api={EXPENSE_TYPES,CORE_EXPENSE_TYPES,normalizeExpenseType,ensureExpenseClassifications,classifyRuleMatch,matchingExpenseRule,autoClassifyExpense,expenseTypeTotals};';
-  vm.runInNewContext(typeConstants + sourceOf('normalizeExpenseType') + sourceOf('ensureExpenseClassifications') + sourceOf('classifyRuleMatch') + sourceOf('matchingExpenseRule') + sourceOf('autoClassifyExpense') + sourceOf('expenseTypeTotals') + exposed, sandbox);
+  vm.runInNewContext(typeConstants + normalizer + sourceOf('ensureExpenseClassifications') + sourceOf('classifyRuleMatch') + sourceOf('matchingExpenseRule') + sourceOf('autoClassifyExpense') + sourceOf('expenseTypeTotals') + exposed, sandbox);
   return sandbox.api;
 }
 
