@@ -58,6 +58,18 @@
  .type-tx .type-inline-select{flex-basis:112px;padding:5px}
  .type-tx .tx-meta{font-size:10px}
 }
+</style><style>
+#txForm .quick-descriptions{gap:8px!important;padding:2px 0 8px!important;margin:2px 0 6px!important}
+#txForm .quick-description,#txForm .quick-description:nth-child(n){background:#666b6d!important;border-color:#666b6d!important;color:#fff!important}
+#txForm .quick-description:hover{background:#505557!important;border-color:#505557!important;color:#fff!important}
+#txForm input[name=description]{display:block;margin-top:8px!important;position:relative;z-index:1}
+.type-expand .plus-mark,.type-expand .minus-mark{display:none!important}
+.type-expand:before,.type-expand:after{content:'';display:block;position:absolute;background:currentColor;border-radius:2px}
+.type-expand:before{width:12px;height:2px}
+.type-expand:after{width:2px;height:12px}
+.type-expand[aria-expanded=true]:after{display:none}
+.type-metric.previous b,.type-metric.difference b{font-weight:400!important}
+.type-metric.current b,.type-metric.percent b{font-weight:700!important}
 </style></head>
 <body><section class="access-gate" id="accessGate"><div class="gate-card"><div class="brand"><div class="logo">↗</div>Mis reservas</div><h1>Tu dinero, más claro.</h1><p class="sub" id="gateMessage">Comprobando tu acceso…</p><button class="primary" id="gateAuthButton" onclick="toggleAuth()">Entrar con Google</button><button class="link" id="gateCodeButton" onclick="openDeviceCode('redeem')" style="display:block;margin:14px auto 0">Usar código temporal</button></div></section><main class="app" id="app" hidden>
 <header class="top"><div class="brand"><div class="logo">↗</div>Mis reservas</div><div class="cloud" id="cloud"><span id="syncStatus">● Solo este dispositivo</span> <button class="link" id="shareButton" style="display:none" onclick="createInvite()">Compartir acceso</button> <button class="link" id="deviceCodeButton" style="display:none" onclick="openDeviceCode('create')">Autorizar otra PC</button> <button class="link" id="authButton" onclick="toggleAuth()">Entrar con Google</button></div></header>
@@ -344,17 +356,5 @@ async function redeemDeviceCode(event){
  }catch(error){console.error(error);errorBox.textContent=error.message||'El código venció o no es válido. Pedí uno nuevo desde el teléfono.';button.disabled=false}
 }
 
-document.head.insertAdjacentHTML('beforeend',"<style>
-#txForm .quick-descriptions{gap:8px!important;padding:2px 0 8px!important;margin:2px 0 6px!important}
-#txForm .quick-description,#txForm .quick-description:nth-child(n){background:#666b6d!important;border-color:#666b6d!important;color:#fff!important}
-#txForm .quick-description:hover{background:#505557!important;border-color:#505557!important;color:#fff!important}
-#txForm input[name=description]{display:block;margin-top:8px!important;position:relative;z-index:1}
-.type-expand .plus-mark,.type-expand .minus-mark{display:none!important}
-.type-expand:before,.type-expand:after{content:'';display:block;position:absolute;background:currentColor;border-radius:2px}
-.type-expand:before{width:12px;height:2px}
-.type-expand:after{width:2px;height:12px}
-.type-expand[aria-expanded=true]:after{display:none}
-.type-metric.previous b,.type-metric.difference b{font-weight:400!important}
-.type-metric.current b,.type-metric.percent b{font-weight:700!important}
-</style>");
+
 </script></body></html>
